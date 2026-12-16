@@ -67,9 +67,13 @@ jobs:
 
       - name: Conferir o domínio (/ = 200, /app = 307)
         env:
+          HOST: ${{ vars.TELOS_VPS_HOST }}
           DOMINIO: ${{ vars.TELOS_DOMINIO }}
         run: |
-          raiz=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$DOMINIO/")
-          app=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "https://$DOMINIO/app")
+          # de dentro da VPS: a Cloudflare responde 403 aos IPs do runner do GitHub
+          codigo() { ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "telos-agent@$HOST" \
+            "curl -s -o /dev/null -w '%{http_code}' --max-time 20 'https://$DOMINIO$1'" </dev/null; }
+          raiz=$(codigo /)
+          app=$(codigo /app)
           echo "/ = $raiz | /app = $app"
           [ "$raiz" = 200 ] && [ "$app" = 307 ]
